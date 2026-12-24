@@ -6,23 +6,23 @@ export function CampusLighting() {
   return (
     <>
       <color attach="background" args={['#dde8f3']} />
-      <fog attach="fog" args={['#e5edf5', 140, 310]} />
+      <fog attach="fog" args={['#e5edf5', 220, 480]} />
 
-      <hemisphereLight args={['#f4f8ff', '#8ea18a', 0.88]} />
+      <hemisphereLight args={['#f4f8ff', '#8ea18a', 0.9]} />
 
       <directionalLight
-        position={[52, 68, 46]}
+        position={[75, 95, 70]}
         intensity={1.55}
         color="#fff8ee"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-near={10}
-        shadow-camera-far={220}
-        shadow-camera-left={-95}
-        shadow-camera-right={95}
-        shadow-camera-top={95}
-        shadow-camera-bottom={-95}
+        shadow-camera-far={340}
+        shadow-camera-left={-130}
+        shadow-camera-right={130}
+        shadow-camera-top={130}
+        shadow-camera-bottom={-130}
         shadow-bias={-0.0004}
       />
 

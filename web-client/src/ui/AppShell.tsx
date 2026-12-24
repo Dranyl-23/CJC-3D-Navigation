@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { FallbackCampusView } from '../accessibility/FallbackCampusView';
 import { LiveAnnouncer } from '../accessibility/LiveAnnouncer';
@@ -38,6 +38,7 @@ export function AppShell() {
 
   const compassNeedleRef = useRef<HTMLDivElement>(null);
   const perfHudRef = useRef<HTMLDivElement>(null);
+  const [desktopPanelCollapsed, setDesktopPanelCollapsed] = useState(false);
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return true;
@@ -154,42 +155,66 @@ export function AppShell() {
         </div>
       )}
 
-      {/* SINGLE ADAPTIVE PANEL: Floating left card on desktop, collapsible bottom sheet on mobile */}
-      <aside
-        aria-label="Campus exploration and destination details"
-        className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex flex-col rounded-t-2xl border-t border-slate-200 bg-white/98 shadow-2xl lg:inset-x-auto lg:bottom-12 lg:left-4 lg:top-22 lg:z-20 lg:w-[22.5rem] lg:rounded-2xl lg:border lg:bg-white/95 lg:shadow-lg"
-      >
-        {!isDesktop && (
-          <button
-            type="button"
-            onClick={() => setMobileSheetOpen(!mobileSheetOpen)}
-            aria-expanded={mobileSheetOpen}
-            className="flex min-h-12 w-full items-center justify-between px-4 py-2.5 text-left"
-          >
-            <span className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900">
-              <span
-                className="inline-block h-1.5 w-8 rounded-full bg-slate-300"
-                aria-hidden="true"
-              />
-              <span className="truncate">{mobileSheetTitle}</span>
-            </span>
-            <span className="flex items-center gap-1 text-xs font-medium text-cjc-red">
-              <span>{mobileSheetOpen ? 'Hide' : 'Details'}</span>
-              {mobileSheetOpen ? (
-                <ChevronDown className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <ChevronUp className="h-4 w-4" aria-hidden="true" />
-              )}
-            </span>
-          </button>
-        )}
+      {/* SINGLE ADAPTIVE PANEL: Collapsible floating left card on desktop, bottom sheet on mobile */}
+      {isDesktop && desktopPanelCollapsed ? (
+        <button
+          type="button"
+          onClick={() => setDesktopPanelCollapsed(false)}
+          aria-label="Expand campus side panel"
+          className="pointer-events-auto fixed left-4 top-22 z-20 flex h-11 items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-3.5 text-xs font-semibold text-slate-800 shadow-md transition-colors hover:border-cjc-red/50 hover:text-cjc-red"
+        >
+          <PanelLeftOpen className="h-4 w-4 text-cjc-red" aria-hidden="true" />
+          <span>Show Panel</span>
+        </button>
+      ) : (
+        <aside
+          aria-label="Campus exploration and destination details"
+          className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 flex flex-col rounded-t-2xl border-t border-slate-200 bg-white/98 shadow-2xl lg:inset-x-auto lg:bottom-12 lg:left-4 lg:top-22 lg:z-20 lg:w-[21.5rem] lg:rounded-2xl lg:border lg:bg-white/95 lg:shadow-lg"
+        >
+          {isDesktop ? (
+            <div className="flex items-center justify-end border-b border-slate-100 px-3 py-1.5">
+              <button
+                type="button"
+                onClick={() => setDesktopPanelCollapsed(true)}
+                aria-label="Collapse campus side panel for full 3D view"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+              >
+                <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Hide Panel</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMobileSheetOpen(!mobileSheetOpen)}
+              aria-expanded={mobileSheetOpen}
+              className="flex min-h-12 w-full items-center justify-between px-4 py-2.5 text-left"
+            >
+              <span className="flex items-center gap-2 truncate text-sm font-semibold text-slate-900">
+                <span
+                  className="inline-block h-1.5 w-8 rounded-full bg-slate-300"
+                  aria-hidden="true"
+                />
+                <span className="truncate">{mobileSheetTitle}</span>
+              </span>
+              <span className="flex items-center gap-1 text-xs font-medium text-cjc-red">
+                <span>{mobileSheetOpen ? 'Hide' : 'Details'}</span>
+                {mobileSheetOpen ? (
+                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                )}
+              </span>
+            </button>
+          )}
 
-        {isPanelBodyVisible && (
-          <div className="max-h-[58vh] flex-1 overflow-y-auto border-t border-slate-100 p-4 lg:max-h-none lg:border-t-0">
-            {panelContent}
-          </div>
-        )}
-      </aside>
+          {isPanelBodyVisible && (
+            <div className="max-h-[58vh] flex-1 overflow-y-auto border-t border-slate-100 p-4 lg:max-h-none lg:border-t-0">
+              {panelContent}
+            </div>
+          )}
+        </aside>
+      )}
     </div>
   );
 }

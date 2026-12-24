@@ -63,7 +63,7 @@ describe('AppShell — Interactive Campus Prototype (Phase 1)', () => {
     await waitFor(() => {
       expect(
         screen.getByRole('article', {
-          name: /Details for Single-Storey Classroom Wing \(Ref 2\)/i,
+          name: /Details for Single-Storey Classroom Wing \(Ref 2/i,
         }),
       ).toBeInTheDocument();
     });

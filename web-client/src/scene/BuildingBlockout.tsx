@@ -1,7 +1,17 @@
-import { Html } from '@react-three/drei';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useMemo } from 'react';
 import type { AssetManifestEntry, Building } from '../campus-data/types';
+import { BuildingLabelSprite } from './BuildingLabelSprite';
+import {
+  ComputerLabModel,
+  CoveredCourtModel,
+  DtvetBuildingModel,
+  EastLinearWingModel,
+  EastSolarHallModel,
+  OctagonalPavilionModel,
+  SolarAnnexModel,
+  TerracottaPavilionModel,
+} from './models/AerialCampusBuildings';
 import { NorbertBuildingModel } from './models/NorbertBuildingModel';
 
 interface BuildingBlockoutProps {
@@ -288,6 +298,22 @@ export function BuildingBlockout({
     >
       {blockoutSpec.archetype === 'norbert_detailed' ? (
         <NorbertBuildingModel isSelected={isSelected} isHovered={isHovered} />
+      ) : blockoutSpec.archetype === 'computer_lab' ? (
+        <ComputerLabModel isSelected={isSelected} isHovered={isHovered} />
+      ) : blockoutSpec.archetype === 'covered_court' ? (
+        <CoveredCourtModel isSelected={isSelected} isHovered={isHovered} />
+      ) : blockoutSpec.archetype === 'solar_annex' ? (
+        <SolarAnnexModel isSelected={isSelected} isHovered={isHovered} />
+      ) : blockoutSpec.archetype === 'octagonal_pavilion' ? (
+        <OctagonalPavilionModel isSelected={isSelected} isHovered={isHovered} />
+      ) : blockoutSpec.archetype === 'dtvet_building' ? (
+        <DtvetBuildingModel isSelected={isSelected} isHovered={isHovered} />
+      ) : blockoutSpec.archetype === 'east_solar_hall' ? (
+        <EastSolarHallModel isSelected={isSelected} isHovered={isHovered} />
+      ) : blockoutSpec.archetype === 'east_linear_wing' ? (
+        <EastLinearWingModel isSelected={isSelected} isHovered={isHovered} />
+      ) : blockoutSpec.archetype === 'terracotta_pavilion' ? (
+        <TerracottaPavilionModel isSelected={isSelected} isHovered={isHovered} />
       ) : blockoutSpec.archetype === 'multi_storey_courtyard' ? (
         <MultiStoreyCourtyardGeometry
           wallColor={blockoutSpec.wallColor}
@@ -305,48 +331,14 @@ export function BuildingBlockout({
       )}
 
       {showLabel && (
-        <Html
-          position={[0, blockoutSpec.estimatedDimensionsM.height + 2.4, 0]}
-          center
-          distanceFactor={58}
-          zIndexRange={[10, 0]}
-        >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(building.id);
-            }}
-            className={`group flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm transition-colors ${
-              isSelected
-                ? 'border-cjc-red bg-cjc-red text-white shadow-md'
-                : 'border-slate-300/90 bg-white/95 text-slate-800 hover:border-cjc-red/60 hover:text-cjc-red'
-            }`}
-            aria-label={`Select ${building.name} (${building.confidence})`}
-          >
-            <span
-              className={`rounded px-1 py-0.5 text-[10px] font-semibold tracking-wide ${
-                isSelected
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {building.code}
-            </span>
-            <span>{building.name}</span>
-            {building.confidence === 'provisional' && (
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${
-                  isSelected
-                    ? 'bg-amber-300/25 text-amber-100'
-                    : 'bg-amber-100 text-amber-800'
-                }`}
-              >
-                Provisional
-              </span>
-            )}
-          </button>
-        </Html>
+        <BuildingLabelSprite
+          code={building.code}
+          name={building.name}
+          confidence={building.confidence}
+          position={[0, blockoutSpec.estimatedDimensionsM.height + 3.2, 0]}
+          isSelected={isSelected}
+          onSelect={() => onSelect(building.id)}
+        />
       )}
     </group>
   );

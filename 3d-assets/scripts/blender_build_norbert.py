@@ -153,6 +153,18 @@ def build_norbert():
         add_box(lod0, f"Norbert_Portal_Louver_{idx}", (0, ly, 5.25), (7.2, 0.06, 0.42), mat_pilaster)
     add_box(lod0, "Norbert_Right_Canopy", (11.4, 3.68, 4.95), (12.8, 0.26, 4.4), mat_cream, (0.07, 0, 0))
 
+    # 5. Rear Center Crimson Portal, Upper Glass Bay & Gate 6 Perimeter Fence (EV-002e)
+    add_box(lod0, "Norbert_Rear_Portal_Pier_L", (-4.05, 3.7, -16.55), (1.35, 7.4, 2.4), mat_crimson)
+    add_box(lod0, "Norbert_Rear_Portal_Pier_R", (4.05, 3.7, -16.55), (1.35, 7.4, 2.4), mat_crimson)
+    add_box(lod0, "Norbert_Rear_Portal_Lintel", (0, 6.82, -16.55), (9.45, 1.35, 2.45), mat_crimson)
+    add_box(lod0, "Norbert_Rear_Upper_Pier_L", (-3.9, 12.6, -15.84), (0.95, 11.2, 0.82), mat_crimson)
+    add_box(lod0, "Norbert_Rear_Upper_Pier_R", (3.9, 12.6, -15.84), (0.95, 11.2, 0.82), mat_crimson)
+    add_box(lod0, "Norbert_Rear_Upper_Glass", (0, 12.6, -15.54), (6.95, 10.9, 0.22), mat_glass)
+    add_box(lod0, "Norbert_Rear_Top_Canopy", (0, 18.35, -16.57), (10.2, 0.42, 2.4), mat_white)
+    add_box(lod0, "Norbert_Gate6_Post_L", (-3.85, 1.85, -19.8), (0.24, 3.7, 0.24), mat_dark_metal)
+    add_box(lod0, "Norbert_Gate6_Post_R", (3.85, 1.85, -19.8), (0.24, 3.7, 0.24), mat_dark_metal)
+    add_box(lod0, "Norbert_Gate6_Header", (0, 3.62, -19.8), (8.0, 0.22, 0.24), mat_dark_metal)
+
     # Simplified Collision / Raycast Proxy Envelope
     add_box(proxy, "PROXY_Norbert_Envelope", (0, 10.75, 0.0), (64.0, 21.5, 31.0), mat_pilaster)
 

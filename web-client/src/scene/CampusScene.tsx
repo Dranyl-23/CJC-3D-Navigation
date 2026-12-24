@@ -95,7 +95,7 @@ export function CampusScene({ compassNeedleRef, perfHudRef }: CampusSceneProps) 
         <Canvas
           shadows
           dpr={[1, 2]}
-          camera={{ position: [4, 38, 54], fov: 42, near: 0.5, far: 400 }}
+          camera={{ position: [4, 76, 142], fov: 42, near: 0.5, far: 650 }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
           onCreated={({ gl }) => {
             const canvas = gl.domElement;

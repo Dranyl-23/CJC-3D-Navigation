@@ -80,7 +80,7 @@ export function CameraRig({ compassNeedleRef }: CameraRigProps) {
       const nextDist = THREE.MathUtils.clamp(
         direction.length() * factor,
         12,
-        185,
+        260,
       );
       direction.setLength(nextDist);
       const nextPos = controls.target.clone().add(direction);
@@ -155,7 +155,7 @@ export function CameraRig({ compassNeedleRef }: CameraRigProps) {
       enableDamping={!reducedMotion}
       dampingFactor={0.07}
       minDistance={12}
-      maxDistance={185}
+      maxDistance={260}
       maxPolarAngle={Math.PI / 2.12}
       minPolarAngle={0.18}
       screenSpacePanning={false}

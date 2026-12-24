@@ -98,7 +98,18 @@ export interface Facility {
  * before verified Blender .glb assets replace them via the asset manifest.
  */
 export interface BuildingBlockoutSpec {
-  archetype: 'norbert_detailed' | 'multi_storey_courtyard' | 'single_storey_wing';
+  archetype:
+    | 'norbert_detailed'
+    | 'computer_lab'
+    | 'covered_court'
+    | 'solar_annex'
+    | 'octagonal_pavilion'
+    | 'dtvet_building'
+    | 'east_solar_hall'
+    | 'east_linear_wing'
+    | 'terracotta_pavilion'
+    | 'multi_storey_courtyard'
+    | 'single_storey_wing';
   position: LocalPoint3D;
   rotationYRad: number;
   estimatedDimensionsM: {

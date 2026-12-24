@@ -16,8 +16,9 @@
 | Evidence ID | Entity Name | Entity Type | Source Type | Binary / Link in Repo? | Confidence | Public Display | Navigation Approved |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `EV-001` | Cor Jesu College Campus Point Reference | `campus` / `path` | map | Pending raw URL (`6.7509844, 125.3520969` text only) | `provisional` | `yes` *(labeled provisional)* | `no` |
-| `EV-002` | Norbert Building | `building` | photo + owner confirmation | **Yes** (4 archived photos in `docs/references/norbert-building/`) | `owner_confirmed` *(dimensions estimated)* | `yes` | `no` |
+| `EV-002` | Norbert Building (incl. Rear Gate 6) | `building` | photo + owner confirmation | **Yes** (5 archived photos in `docs/references/norbert-building/`) | `owner_confirmed` *(dimensions estimated)* | `yes` | `no` |
 | `EV-003` | Unidentified Single-Storey Building (Ref 2) | `building` | photo | **No** (textual description in `SKILL.md` only) | `provisional` | `no` *(awaiting photo & name)* | `no` |
+| `EV-004` | Partial Campus Aerial Layout (Norbert Front Zone, DTVET, Covered Court, Octagonal Pavilion) | `campus` / `building` | photo (drone aerial) | **Yes** (2 archived photos in `docs/references/campus-aerial/`) | `owner_confirmed` *(relative layout visible; building names & surveyed dims pending)* | `yes` *(labeled provisional where unnamed)* | `no` |
 
 ---
 
@@ -43,7 +44,7 @@
 
 ---
 
-### Entry `EV-002` — Norbert Building (4 Owner-Supplied Reference Photos)
+### Entry `EV-002` — Norbert Building (5 Owner-Supplied Reference Photos)
 
 | Field | Value |
 | :--- | :--- |
@@ -51,11 +52,11 @@
 | **Entity name** | Norbert Building (`NRB`) |
 | **Entity type** | building |
 | **Evidence source** | photo + owner confirmation |
-| **Source file/reference** | `docs/references/norbert-building/norbert-01-aerial-courtyard.jpg`, `norbert-02-side-oblique.jpg`, `norbert-03-front-elevation.jpg`, `norbert-04-entrance-portal.jpg` |
+| **Source file/reference** | `docs/references/norbert-building/norbert-01-aerial-courtyard.jpg`, `norbert-02-side-oblique.jpg`, `norbert-03-front-elevation.jpg`, `norbert-04-entrance-portal.jpg`, `norbert-05-rear-gate6.webp` |
 | **Date captured** | Supplied by project owner on 2026-12-24 |
 | **Reviewer** | Project owner (initial visual confirmation) |
-| **What the source supports** | Official name ("Norbert Building"), symmetrical 5-storey U-shaped massing, 2-storey projecting front podium with bold crimson top fascia and dark slate-gray overhanging sloped roof, 3 upper open-corridor storeys (4 bays left & right of central red-framed glass core tower; 3 bays on each return wing), central crimson ACP entrance portal with gray louvers, glass atrium lobby, accessible ramp, right-side white covered veranda canopy, slatted roof parapet, red pitched roof, and front courtyard with paved axial plaza, curved left garden, right timber gazebo, and yellow-black safety bollards. |
-| **What remains unknown** | Surveyed meter dimensions (currently visually proportioned estimates), rear exterior facade elevation, exact campus cardinal bearing, official floor numbering convention (`ADR-004`), internal floor plans, room codes, office directories, and verified navigation graph edges. |
+| **What the source supports** | Official name ("Norbert Building"), symmetrical 5-storey U-shaped massing, 2-storey projecting front podium with bold crimson top fascia and dark slate-gray overhanging sloped roof, 3 upper open-corridor storeys, central crimson-framed glass core tower with penthouse, grand front crimson ACP entrance portal with gray louvers and accessible ramp, right-side covered veranda canopy, front courtyard with paved axial plaza, timber gazebo and yellow-black bollards, PLUS full 5-storey rear elevation with projecting horizontal concrete sunshades, full-height dark-gray steel louver sunscreen bays, central crimson rear portal & glass bay, overhanging white top slab, black steel perimeter fence, and centered **Gate 6** rear entrance. |
+| **What remains unknown** | Surveyed meter dimensions (currently visually proportioned estimates), exact campus cardinal bearing, official floor numbering convention (`ADR-004`), internal floor plans, room codes, office directories, and verified navigation graph edges. |
 | **Confidence** | `owner_confirmed` *(dimensions & placement remain estimated; not `survey_verified`)* |
 | **Approved for public display** | `yes` |
 | **Approved for navigation** | `no` *(awaiting verified outdoor/indoor graph edges in Phases 4–5)* |
@@ -80,6 +81,26 @@
 | **Approved for public display** | `no` *(prototype blockout only once photo binary and owner confirmation are added)* |
 | **Approved for navigation** | `no` |
 | **Notes** | Store original photo file under `docs/references/` and link filename here once supplied by owner. |
+
+---
+
+### Entry `EV-004` — Partial Campus Aerial Layout (2 Drone Photos)
+
+| Field | Value |
+| :--- | :--- |
+| **Entity ID** | `campus-cjc-central-zone` |
+| **Entity name** | Cor Jesu College — Norbert Building & Surrounding Central Campus Cluster |
+| **Entity type** | campus / building |
+| **Evidence source** | photo (drone aerial oblique) |
+| **Source file/reference** | `docs/references/campus-aerial/cjc-aerial-01-front-corridor.jpg`, `cjc-aerial-02-east-oblique.jpg` |
+| **Date captured** | Supplied by project owner on 2026-12-24 |
+| **Reviewer** | Pending owner name confirmation for surrounding structures |
+| **What the source supports** | Exact relative spatial layout in front of and beside the Norbert Building: front courtyard drive lane, connected continuous solar-roofed **Computer Laboratory** (`CLAB`, owner-confirmed facing the basketball court with an east entrance/exit passageway opening onto the central campus drive) running east-west along the north edge of the court and joining flush to the east gabled solar annex, silver barrel-vaulted covered basketball/multi-purpose court (with colorful court floor & end-wall panels), adjacent solar-roofed gabled annex, large octagonal/multi-sided crimson-roofed pavilion/gym in foreground with red perimeter columns and roof mast, `DTVET` red-roofed solar-paneled building on the right (east) side of the central drive, adjacent flat-roofed white/red-fascia solar building, long linear solar-covered crimson-roofed wing extending along the east-front side, orange/terracotta hipped-roof solar building in the southeast foreground, dense tropical tree corridors along the left (west) and campus perimeter, and exposed zigzag exterior stairwells on both front wing corners of the Norbert Building. |
+| **What remains unknown** | Official CJC names for the octagonal crimson pavilion, barrel-vaulted covered court, solar annex, flat-roofed white/red building, long solar wing, and terracotta-roofed building; exact surveyed meter dimensions; exact compass north rotation; indoor floor plans; and verified walkable navigation edges. |
+| **Confidence** | `provisional` *(spatial relationships visually confirmed; official names & surveyed coordinates pending)* |
+| **Approved for public display** | `yes` *(unnamed structures must carry `provisional` labels)* |
+| **Approved for navigation** | `no` |
+| **Notes** | Aerial photos are approximate spatial guidance only per `3d-development/environment-design.md` — never infer verified walkways or entrances solely from aerial photos without owner confirmation. |
 
 ---
 

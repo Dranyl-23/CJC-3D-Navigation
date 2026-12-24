@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ProvisionalCampusRepository } from '../../api/campusRepository';
 import {
   computeBuildingFocusPose,
+  computeEntranceFocusPose,
   computeFloorViewPose,
 } from '../../camera/presets';
 import { RAW_PROVISIONAL_BUILDINGS } from '../../campus-data/provisionalCampus';
@@ -12,12 +13,12 @@ describe('CampusRepository & Search Engine', () => {
     const repo = new ProvisionalCampusRepository();
     const bootstrap = await repo.loadCampusBootstrap('cor-jesu-college');
 
-    expect(bootstrap.buildings.length).toBe(2);
+    expect(bootstrap.buildings.length).toBe(9);
     expect(bootstrap.buildings.every((b) => b.status === 'published')).toBe(true);
     expect(
       bootstrap.buildings.some((b) => b.id === 'bldg-draft-unverified'),
     ).toBe(false);
-    expect(bootstrap.manifest.assets.length).toBe(2);
+    expect(bootstrap.manifest.assets.length).toBe(9);
   });
 
   it('rejects draft entities even when searchCampusEntities receives raw buildings', () => {
@@ -63,11 +64,16 @@ describe('CampusRepository & Search Engine', () => {
     }
   });
 
-  it('computes valid camera poses for building focus and indoor floor views', () => {
+  it('computes valid camera poses for building focus, rear Gate 6 entrance, and indoor floor views', () => {
     const bldg = RAW_PROVISIONAL_BUILDINGS[0];
     const focusPose = computeBuildingFocusPose(bldg);
     expect(focusPose.position.y).toBeGreaterThan(bldg.blockoutSpec.estimatedDimensionsM.height);
-    expect(focusPose.target.x).toBe(bldg.blockoutSpec.position.x);
+    expect(focusPose.target.x).toBe(bldg.blockoutSpec.position.x - 6);
+
+    const gate6 = bldg.entrances.find((e) => e.id === 'ent-norbert-gate-6');
+    expect(gate6).toBeDefined();
+    const rearPose = computeEntranceFocusPose(bldg, gate6!.localPosition);
+    expect(rearPose.position.z).toBeLessThan(gate6!.localPosition.z);
 
     const floorPose = computeFloorViewPose(bldg, 3.6);
     expect(floorPose.target.y).toBe(3.6);

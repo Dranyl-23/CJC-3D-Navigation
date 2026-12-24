@@ -1,10 +1,12 @@
 import {
   Compass,
+  DoorOpen,
   Eye,
   FileWarning,
   Navigation,
   X,
 } from 'lucide-react';
+import { computeEntranceFocusPose } from '../camera/presets';
 import type { Building } from '../campus-data/types';
 import { FloorInspector } from '../indoor/FloorInspector';
 import { useCampusStore } from '../state/useCampusStore';
@@ -16,12 +18,13 @@ interface BuildingInfoPanelProps {
 
 /**
  * Concise destination details card displaying building metadata, confidence badge,
- * evidence register provenance, known unknowns, and scalable indoor floor section.
+ * confirmed entrances (including Gate 6 camera focus), provenance, and scalable indoor floors.
  */
 export function BuildingInfoPanel({ building }: BuildingInfoPanelProps) {
   const selectBuilding = useCampusStore((s) => s.selectBuilding);
   const setRouteDestination = useCampusStore((s) => s.setRouteDestination);
   const setActivePanel = useCampusStore((s) => s.setActivePanel);
+  const dispatchCameraPreset = useCampusStore((s) => s.dispatchCameraPreset);
 
   const dims = building.blockoutSpec.estimatedDimensionsM;
 
@@ -78,6 +81,39 @@ export function BuildingInfoPanel({ building }: BuildingInfoPanelProps) {
           <span>Directions</span>
         </button>
       </div>
+
+      {/* Confirmed Entrances (Quick Camera Inspection) */}
+      {building.entrances.length > 0 && (
+        <section
+          aria-label="Confirmed building entrances"
+          className="rounded-xl border border-slate-200 bg-white p-3.5"
+        >
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-700">
+            <DoorOpen className="h-3.5 w-3.5 text-cjc-red" aria-hidden="true" />
+            <span>Entrances ({building.entrances.length})</span>
+          </p>
+          <div className="mt-2 space-y-1.5">
+            {building.entrances.map((ent) => (
+              <button
+                key={ent.id}
+                type="button"
+                onClick={() =>
+                  dispatchCameraPreset(
+                    'building',
+                    computeEntranceFocusPose(building, ent.localPosition),
+                  )
+                }
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-left text-xs font-medium text-slate-800 transition-colors hover:border-cjc-red/50 hover:bg-cjc-red-soft/50 hover:text-cjc-red"
+              >
+                <span className="truncate">{ent.name}</span>
+                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-cjc-red">
+                  View
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Scalable Floor & Room Inspector */}
       <FloorInspector building={building} />

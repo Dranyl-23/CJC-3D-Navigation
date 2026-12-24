@@ -1,4 +1,3 @@
-import { Html } from '@react-three/drei';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useState } from 'react';
 import type { AssetManifestEntry, Building } from '../campus-data/types';
@@ -8,6 +7,7 @@ import {
   type ManagedGlbAsset,
 } from './assetLoader';
 import { BuildingBlockout } from './BuildingBlockout';
+import { BuildingLabelSprite } from './BuildingLabelSprite';
 import { selectLodGlbUrl } from './manifestValidator';
 
 interface BuildingAssetNodeProps {
@@ -159,30 +159,14 @@ export function BuildingAssetNode({
       )}
 
       {showLabel && (
-        <Html position={[0, labelHeight, 0]} center distanceFactor={58} zIndexRange={[10, 0]}>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(building.id);
-            }}
-            className={`group flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm transition-colors ${
-              isSelected
-                ? 'border-cjc-red bg-cjc-red text-white shadow-md'
-                : 'border-slate-300/90 bg-white/95 text-slate-800 hover:border-cjc-red/60 hover:text-cjc-red'
-            }`}
-            aria-label={`Select ${building.name} (${building.confidence})`}
-          >
-            <span
-              className={`rounded px-1 py-0.5 text-[10px] font-semibold tracking-wide ${
-                isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {building.code}
-            </span>
-            <span>{building.name}</span>
-          </button>
-        </Html>
+        <BuildingLabelSprite
+          code={building.code}
+          name={building.name}
+          confidence={building.confidence}
+          position={[0, labelHeight, 0]}
+          isSelected={isSelected}
+          onSelect={() => onSelect(building.id)}
+        />
       )}
     </group>
   );
