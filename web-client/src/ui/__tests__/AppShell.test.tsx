@@ -23,6 +23,7 @@ describe('AppShell — Interactive Campus Prototype (Phase 1)', () => {
       routeOriginId: null,
       routeDestinationId: null,
       routeProfile: 'standard_walking',
+      allowProvisionalRoutes: false,
       routeResult: null,
       locationPermission: 'idle',
       locationMessage: null,
@@ -107,6 +108,24 @@ describe('AppShell — Interactive Campus Prototype (Phase 1)', () => {
       });
       expect(
         within(planner).getByText(/No verified route available yet/i),
+      ).toBeInTheDocument();
+    });
+
+    // Opting into Provisional Graph Preview computes real A* route with explicit provisional warning
+    const previewCheckbox = screen.getByRole('checkbox', {
+      name: /Preview Provisional Graph/i,
+    });
+    await user.click(previewCheckbox);
+    await user.click(
+      screen.getByRole('button', { name: /Preview Provisional Route/i }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Step-by-Step Directions/i),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Provisional preview route/i),
       ).toBeInTheDocument();
     });
   });

@@ -1,5 +1,8 @@
 import {
   AlertCircle,
+  AlertTriangle,
+  Footprints,
+  Layers,
   LocateFixed,
   Navigation,
   RouteOff,
@@ -7,18 +10,21 @@ import {
 } from 'lucide-react';
 import type { RouteProfileId } from '../campus-data/types';
 import { useCampusStore } from '../state/useCampusStore';
+import { ConfidenceBadge } from '../ui/ConfidenceBadge';
 
 /**
- * Map-first Directions & Route Preview Panel.
- * Honors Engineering Rules #2 & #9:
- * - Never fabricates a straight-line route when graph edges are unconfigured.
- * - Never guesses indoor live positioning; outdoor GPS is strictly opt-in with denial handling.
+ * Map-first Directions & Route Preview Panel (Stage 5).
+ * - Public default strictly requires verified edges (returns UNPUBLISHED_EDGES_ONLY until walked).
+ * - Includes an explicit, opt-in "Preview Provisional Graph (Unverified)" toggle so the real A*
+ *   routing engine, 3D route overlay, and textual directions can be tested honestly before Phase 4 sign-off.
+ * - Never fabricates straight-line routes or live indoor blue-dot positioning.
  */
 export function DirectionsPanel() {
   const buildings = useCampusStore((s) => s.buildings);
   const routeOriginId = useCampusStore((s) => s.routeOriginId);
   const routeDestinationId = useCampusStore((s) => s.routeDestinationId);
   const routeProfile = useCampusStore((s) => s.routeProfile);
+  const allowProvisionalRoutes = useCampusStore((s) => s.allowProvisionalRoutes);
   const routeResult = useCampusStore((s) => s.routeResult);
   const locationPermission = useCampusStore((s) => s.locationPermission);
   const locationMessage = useCampusStore((s) => s.locationMessage);
@@ -26,6 +32,7 @@ export function DirectionsPanel() {
   const setRouteOrigin = useCampusStore((s) => s.setRouteOrigin);
   const setRouteDestination = useCampusStore((s) => s.setRouteDestination);
   const setRouteProfile = useCampusStore((s) => s.setRouteProfile);
+  const setAllowProvisionalRoutes = useCampusStore((s) => s.setAllowProvisionalRoutes);
   const calculateRoute = useCampusStore((s) => s.calculateRoute);
   const clearRoute = useCampusStore((s) => s.clearRoute);
   const setActivePanel = useCampusStore((s) => s.setActivePanel);
@@ -66,11 +73,34 @@ export function DirectionsPanel() {
     );
   };
 
+  const renderEndpointOptions = () => (
+    <>
+      <optgroup label="Campus Buildings">
+        {buildings.map((b) => (
+          <option key={b.id} value={b.id}>
+            [{b.code}] {b.name}
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label="Specific Entrances">
+        {buildings.flatMap((b) =>
+          b.entrances.map((e) => (
+            <option key={e.id} value={e.id}>
+              [{b.code}] {e.name}
+            </option>
+          )),
+        )}
+      </optgroup>
+    </>
+  );
+
+  const estimatedMinutes =
+    routeResult?.ok
+      ? Math.max(1, Math.round(routeResult.totalDistanceM / 78))
+      : null;
+
   return (
-    <section
-      aria-label="Campus route planner"
-      className="flex flex-col gap-3.5"
-    >
+    <section aria-label="Campus route planner" className="flex flex-col gap-3.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Navigation className="h-4 w-4 text-cjc-red" aria-hidden="true" />
@@ -103,11 +133,7 @@ export function DirectionsPanel() {
             className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-cjc-red focus:outline-none"
           >
             <option value="">Choose a starting landmark...</option>
-            {buildings.map((b) => (
-              <option key={b.id} value={b.id}>
-                [{b.code}] {b.name}
-              </option>
-            ))}
+            {renderEndpointOptions()}
           </select>
         </div>
 
@@ -125,11 +151,7 @@ export function DirectionsPanel() {
             className="mt-1 h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-cjc-red focus:outline-none"
           >
             <option value="">Choose a destination...</option>
-            {buildings.map((b) => (
-              <option key={b.id} value={b.id}>
-                [{b.code}] {b.name}
-              </option>
-            ))}
+            {renderEndpointOptions()}
           </select>
         </div>
 
@@ -161,13 +183,31 @@ export function DirectionsPanel() {
           </div>
         </div>
 
+        {/* Opt-in Provisional Graph Preview toggle (OFF by default per Engineering Rule #2) */}
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+          <input
+            type="checkbox"
+            checked={allowProvisionalRoutes}
+            onChange={(e) => setAllowProvisionalRoutes(e.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-cjc-red"
+          />
+          <span>
+            <strong className="font-semibold text-slate-900">
+              Preview Provisional Graph (Unverified)
+            </strong>
+            <span className="block text-[11px] text-slate-500">
+              Test A* routing over unwalked layout paths. Off by default until on-site verification.
+            </span>
+          </span>
+        </label>
+
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => void calculateRoute()}
             className="min-h-10 flex-1 rounded-lg bg-cjc-red px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-cjc-red-dark"
           >
-            Check Verified Route
+            {allowProvisionalRoutes ? 'Preview Provisional Route' : 'Check Verified Route'}
           </button>
           <button
             type="button"
@@ -202,6 +242,7 @@ export function DirectionsPanel() {
         )}
       </div>
 
+      {/* TYPED FAILURE / NO-ROUTE STATE (Zero Synthetic Straight-Line Fallback) */}
       {routeResult && !routeResult.ok && (
         <div
           role="status"
@@ -224,16 +265,72 @@ export function DirectionsPanel() {
         </div>
       )}
 
+      {/* CALCULATED ROUTE SUMMARY, WARNINGS, FLOOR TRANSITIONS & TEXT DIRECTIONS */}
       {routeResult && routeResult.ok && (
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-          <p className="text-xs font-semibold text-slate-900">
-            Distance: {routeResult.totalDistanceM.toFixed(0)} m
-          </p>
-          <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-xs text-slate-700">
-            {routeResult.instructions.map((s) => (
-              <li key={s.step}>{s.text}</li>
-            ))}
-          </ol>
+        <div
+          aria-label="Calculated walking directions"
+          className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <div className="flex items-center gap-2">
+              <Footprints className="h-4 w-4 text-cjc-red" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold text-slate-950">
+                  {Math.round(routeResult.totalDistanceM)} m{' '}
+                  <span className="text-xs font-normal text-slate-500">
+                    (~{estimatedMinutes} min walk)
+                  </span>
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Graph v{routeResult.graphVersion} · {routeResult.orderedEdgeIds.length}{' '}
+                  {routeResult.orderedEdgeIds.length === 1 ? 'segment' : 'segments'}
+                </p>
+              </div>
+            </div>
+            <ConfidenceBadge confidence={routeResult.confidenceSummary.lowestConfidence} />
+          </div>
+
+          {routeResult.warnings.length > 0 && (
+            <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/90 p-2.5 text-[11px] text-amber-950">
+              {routeResult.warnings.map((w) => (
+                <p key={w} className="flex items-start gap-1.5 leading-relaxed">
+                  <AlertTriangle
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700"
+                    aria-hidden="true"
+                  />
+                  <span>{w}</span>
+                </p>
+              ))}
+            </div>
+          )}
+
+          {routeResult.floorTransitions.length > 0 && (
+            <div className="rounded-lg border border-sky-200 bg-sky-50/80 p-2.5 text-xs text-sky-950">
+              <p className="flex items-center gap-1.5 font-semibold">
+                <Layers className="h-3.5 w-3.5 text-sky-700" aria-hidden="true" />
+                <span>Floor Transitions</span>
+              </p>
+              <ul className="mt-1 space-y-0.5 text-[11px]">
+                {routeResult.floorTransitions.map((ft, idx) => (
+                  <li key={`${ft.fromFloorId}-${ft.toFloorId}-${idx}`}>
+                    {ft.fromFloorLabel ?? ft.fromFloorId} →{' '}
+                    {ft.toFloorLabel ?? ft.toFloorId} ({ft.connectorType})
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Step-by-Step Directions
+            </p>
+            <ol className="mt-2 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-slate-700">
+              {routeResult.instructions.map((s) => (
+                <li key={s.step}>{s.text}</li>
+              ))}
+            </ol>
+          </div>
         </div>
       )}
     </section>

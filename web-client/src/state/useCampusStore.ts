@@ -8,6 +8,7 @@ import {
   OVERVIEW_CAMERA_POSE,
   computeBuildingFocusPose,
   computeFloorViewPose,
+  computeRouteViewPose,
 } from '../camera/presets';
 import type {
   AssetManifest,
@@ -60,6 +61,7 @@ export interface CampusState {
   routeOriginId: string | null;
   routeDestinationId: string | null;
   routeProfile: RouteProfileId;
+  allowProvisionalRoutes: boolean;
   routeResult: RouteResult | null;
   locationPermission: LocationPermissionState;
   locationMessage: string | null;
@@ -84,6 +86,7 @@ export interface CampusState {
   setRouteOrigin: (entityId: string | null) => void;
   setRouteDestination: (entityId: string | null) => void;
   setRouteProfile: (profile: RouteProfileId) => void;
+  setAllowProvisionalRoutes: (enabled: boolean) => void;
   calculateRoute: (repository?: CampusRepository) => Promise<void>;
   clearRoute: () => void;
   setLocationState: (state: LocationPermissionState, message: string | null) => void;
@@ -134,6 +137,7 @@ export const useCampusStore = create<CampusState>((set, get) => ({
   routeOriginId: null,
   routeDestinationId: null,
   routeProfile: 'standard_walking',
+  allowProvisionalRoutes: false,
   routeResult: null,
   locationPermission: 'idle',
   locationMessage: null,
@@ -266,19 +270,32 @@ export const useCampusStore = create<CampusState>((set, get) => ({
     set({ routeProfile: profile, routeResult: null });
   },
 
+  setAllowProvisionalRoutes(enabled) {
+    set({ allowProvisionalRoutes: enabled, routeResult: null });
+  },
+
   async calculateRoute(repository = defaultCampusRepository) {
-    const { routeOriginId, routeDestinationId, routeProfile } = get();
+    const {
+      routeOriginId,
+      routeDestinationId,
+      routeProfile,
+      allowProvisionalRoutes,
+    } = get();
     const result = await repository.requestRoute({
       originEntityId: routeOriginId,
       destinationEntityId: routeDestinationId,
       profile: routeProfile,
+      allowProvisionalPreview: allowProvisionalRoutes,
     });
     set({
       routeResult: result,
       activePanel: 'directions',
       mobileSheetOpen: true,
+      cameraCommand: result.ok
+        ? nextCommand('route', computeRouteViewPose(result.polylineLocalM))
+        : get().cameraCommand,
       liveAnnouncement: result.ok
-        ? `Route found: ${result.totalDistanceM} meters.`
+        ? `Route found: ${Math.round(result.totalDistanceM)} meters.`
         : `${result.title}. ${result.message}`,
     });
   },

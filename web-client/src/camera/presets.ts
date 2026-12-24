@@ -99,6 +99,44 @@ export function computeEntranceFocusPose(
   };
 }
 
+/** Computes a balanced elevated camera pose framing an entire calculated route polyline. */
+export function computeRouteViewPose(
+  polyline: Array<LocalPoint3D>,
+): CameraPose {
+  if (polyline.length === 0) return OVERVIEW_CAMERA_POSE;
+
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  let maxY = 0;
+
+  for (const pt of polyline) {
+    if (pt.x < minX) minX = pt.x;
+    if (pt.x > maxX) maxX = pt.x;
+    if (pt.z < minZ) minZ = pt.z;
+    if (pt.z > maxZ) maxZ = pt.z;
+    if (pt.y > maxY) maxY = pt.y;
+  }
+
+  const centerX = (minX + maxX) / 2;
+  const centerZ = (minZ + maxZ) / 2;
+  const span = Math.max(24, maxX - minX, maxZ - minZ);
+
+  return {
+    position: {
+      x: Number((centerX + span * 0.25 - 6).toFixed(2)),
+      y: Number((maxY + Math.max(28, span * 0.78)).toFixed(2)),
+      z: Number((centerZ + Math.max(32, span * 0.92)).toFixed(2)),
+    },
+    target: {
+      x: Number((centerX - 5).toFixed(2)),
+      y: Number((maxY + 2).toFixed(2)),
+      z: Number(centerZ.toFixed(2)),
+    },
+  };
+}
+
 /** Computes a steeper top-angled floor inspection pose ready for Phase 5 indoor views. */
 export function computeFloorViewPose(
   building: Building,

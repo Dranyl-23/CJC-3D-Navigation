@@ -16,6 +16,8 @@ pnpm-debug.log*
 
 # PHP / Laravel API
 api/vendor/
+api/database/database.sqlite
+api/storage/app/private/campus-assets/
 api/storage/logs/*
 !api/storage/logs/.gitkeep
 api/storage/framework/cache/*

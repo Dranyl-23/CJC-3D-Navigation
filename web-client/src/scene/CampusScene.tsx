@@ -6,6 +6,7 @@ import { BuildingAssetNode } from './BuildingAssetNode';
 import { CampusEnvironment } from './CampusEnvironment';
 import { CampusLighting } from './lighting';
 import { ScenePerfCollector } from './ScenePerfCollector';
+import { SceneRouteOverlay } from './SceneRouteOverlay';
 
 interface SceneErrorBoundaryProps {
   onError: (message: string) => void;
@@ -140,8 +141,10 @@ export function CampusScene({ compassNeedleRef, perfHudRef }: CampusSceneProps) 
             </group>
           )}
 
-          {/* NAVIGATION OVERLAY GROUP (Reserved for Phase 4 verified route polylines) */}
-          <group name="navigation" />
+          {/* NAVIGATION OVERLAY GROUP (Stage 5 3D route polyline & beacons) */}
+          <group name="navigation">
+            <SceneRouteOverlay />
+          </group>
         </Canvas>
       </div>
     </SceneErrorBoundary>

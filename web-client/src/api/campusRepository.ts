@@ -1,3 +1,4 @@
+import { calculateCampusRoute } from '@cjc/navigation-engine';
 import { PROVISIONAL_ASSET_MANIFEST } from '../campus-data/assetManifest';
 import {
   PROVISIONAL_CAMPUS,
@@ -12,7 +13,11 @@ import type {
   RouteRequest,
   RouteResult,
 } from '../campus-data/types';
+import { PROVISIONAL_CAMPUS_GRAPH } from '../navigation/provisionalCampusGraph';
 import { validateRuntimeManifest } from '../scene/manifestValidator';
+import { HttpCampusRepository } from './httpCampusRepository';
+
+export { HttpCampusRepository } from './httpCampusRepository';
 
 export interface CampusBootstrapPayload {
   campus: Campus;
@@ -97,46 +102,22 @@ export class ProvisionalCampusRepository implements CampusRepository {
   }
 
   async requestRoute(request: RouteRequest): Promise<RouteResult> {
-    if (!request.originEntityId) {
-      return {
-        ok: false,
-        code: 'ORIGIN_MISSING',
-        title: 'Starting point required',
-        message: 'Select a starting landmark or building before requesting a route.',
-      };
-    }
-
-    if (!request.destinationEntityId) {
-      return {
-        ok: false,
-        code: 'DESTINATION_UNKNOWN',
-        title: 'Destination required',
-        message: 'Select a valid published destination on campus.',
-      };
-    }
-
-    const publishedIds = new Set(
-      RAW_PROVISIONAL_BUILDINGS.filter((b) => b.status === 'published').map((b) => b.id),
-    );
-
-    if (!publishedIds.has(request.destinationEntityId)) {
-      return {
-        ok: false,
-        code: 'DESTINATION_UNKNOWN',
-        title: 'Destination not found',
-        message: 'The selected destination is not published or does not exist.',
-      };
-    }
-
-    // Engineering Rule #2: Never fabricate a straight-line route when graph edges are unconfigured.
-    return {
-      ok: false,
-      code: 'UNPUBLISHED_EDGES_ONLY',
-      title: 'No verified route available yet',
-      message:
-        'Campus walking paths have not been mapped and physically verified yet (scheduled for Phase 4). No synthetic or straight-line route will be drawn.',
-    };
+    return calculateCampusRoute(PROVISIONAL_CAMPUS_GRAPH, {
+      originEntityId: request.originEntityId,
+      destinationEntityId: request.destinationEntityId,
+      profile: request.profile,
+      allowProvisionalPreview: request.allowProvisionalPreview ?? false,
+    });
   }
 }
 
-export const defaultCampusRepository: CampusRepository = new ProvisionalCampusRepository();
+export function createCampusRepository(apiBaseUrl?: string | null): CampusRepository {
+  const configuredUrl = (apiBaseUrl ?? import.meta.env?.VITE_API_BASE_URL ?? '').trim();
+  if (configuredUrl.length > 0) {
+    return new HttpCampusRepository({ baseUrl: configuredUrl });
+  }
+
+  return new ProvisionalCampusRepository();
+}
+
+export const defaultCampusRepository: CampusRepository = createCampusRepository();

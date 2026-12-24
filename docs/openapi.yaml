@@ -1,0 +1,459 @@
+openapi: 3.1.0
+info:
+  title: Cor Jesu College 3D Smart Campus Navigation API
+  version: 1.0.0
+  description: >
+    REST API for the Cor Jesu College, Inc. 3D Smart Campus Digital Twin & Navigation Platform.
+    Separates editorial publication (`status`: draft, in_review, published, archived) from factual
+    confidence (`confidence`: provisional, owner_confirmed, survey_verified). Public read endpoints
+    exclusively serve published records; administrative mutations require Laravel Sanctum authentication,
+    least-privilege RBAC roles, explicit confirmation for route-affecting changes, and immutable AuditLog recording.
+servers:
+  - url: http://127.0.0.1:8000/api/v1
+    description: Local Laravel API development server
+
+tags:
+  - name: Public
+    description: Unauthenticated read endpoints (strictly published records only)
+  - name: Routing
+    description: Graph-based A* navigation routing with strict verification safety gates
+  - name: Auth
+    description: Laravel Sanctum token authentication
+  - name: Admin Content
+    description: RBAC-protected campus content CRUD (buildings, floors, rooms, facilities, entrances)
+  - name: Admin Navigation Graph
+    description: RBAC-protected PathNode, PathEdge, and GraphVersion management
+  - name: Admin Assets & Audit
+    description: Hardened file upload pipeline and immutable AuditLog inspection
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: SanctumToken
+  schemas:
+    ConfidenceLevel:
+      type: string
+      enum: [provisional, owner_confirmed, survey_verified]
+    PublicationStatus:
+      type: string
+      enum: [draft, in_review, published, archived]
+    RouteProfileId:
+      type: string
+      enum: [standard_walking, step_free, staff_restricted]
+    RouteFailureCode:
+      type: string
+      enum:
+        - ORIGIN_MISSING
+        - DESTINATION_UNKNOWN
+        - GRAPH_DISCONNECTED
+        - DESTINATION_INACCESSIBLE
+        - UNPUBLISHED_EDGES_ONLY
+        - STALE_GRAPH_VERSION
+    RouteRequest:
+      type: object
+      properties:
+        campus_slug:
+          type: string
+          default: cor-jesu-college
+        origin_entity_id:
+          type: string
+          nullable: true
+          example: ent-norbert-front
+        destination_entity_id:
+          type: string
+          nullable: true
+          example: bldg-dtvet
+        origin_floor_id:
+          type: string
+          nullable: true
+        profile:
+          $ref: '#/components/schemas/RouteProfileId'
+        allow_provisional_preview:
+          type: boolean
+          default: false
+          description: Must be true to preview unwalked provisional graph segments.
+        expected_graph_version:
+          type: integer
+          nullable: true
+    RouteSuccess:
+      type: object
+      required: [ok, routeId, graphVersion, profile, orderedNodeIds, orderedEdgeIds, polylineLocalM, totalDistanceM, instructions, floorTransitions, warnings, confidenceSummary]
+      properties:
+        ok:
+          type: boolean
+          const: true
+        routeId:
+          type: string
+        graphVersion:
+          type: integer
+        profile:
+          $ref: '#/components/schemas/RouteProfileId'
+        orderedNodeIds:
+          type: array
+          items: { type: string }
+        orderedEdgeIds:
+          type: array
+          items: { type: string }
+        polylineLocalM:
+          type: array
+          items:
+            type: object
+            properties:
+              x: { type: number }
+              y: { type: number }
+              z: { type: number }
+              buildingId: { type: string, nullable: true }
+              floorId: { type: string, nullable: true }
+        totalDistanceM:
+          type: number
+        instructions:
+          type: array
+          items:
+            type: object
+            properties:
+              step: { type: integer }
+              text: { type: string }
+              distanceM: { type: number }
+              floorId: { type: string, nullable: true }
+        floorTransitions:
+          type: array
+          items:
+            type: object
+            properties:
+              fromFloorId: { type: string }
+              toFloorId: { type: string }
+              fromFloorLabel: { type: string }
+              toFloorLabel: { type: string }
+              connectorType: { type: string }
+        warnings:
+          type: array
+          items: { type: string }
+        confidenceSummary:
+          type: object
+          properties:
+            lowestConfidence: { $ref: '#/components/schemas/ConfidenceLevel' }
+            containsProvisional: { type: boolean }
+    RouteFailure:
+      type: object
+      required: [ok, code, title, message]
+      properties:
+        ok:
+          type: boolean
+          const: false
+        code:
+          $ref: '#/components/schemas/RouteFailureCode'
+        title:
+          type: string
+        message:
+          type: string
+
+paths:
+  /health:
+    get:
+      tags: [Public]
+      summary: Service health probe
+      responses:
+        '200':
+          description: Healthy API instance
+
+  /campuses/{slug}/map:
+    get:
+      tags: [Public]
+      summary: Published campus bootstrap payload (campus, buildings, facilities, manifest, graphVersion)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string, example: cor-jesu-college }
+      responses:
+        '200':
+          description: Published campus bootstrap payload (drafts/archived strictly excluded)
+        '404':
+          description: Campus not found or unpublished
+
+  /buildings:
+    get:
+      tags: [Public]
+      summary: List published buildings for a campus
+      parameters:
+        - name: campus
+          in: query
+          schema: { type: string, default: cor-jesu-college }
+      responses:
+        '200':
+          description: Published buildings list
+
+  /buildings/{id}:
+    get:
+      tags: [Public]
+      summary: Get single published building with published floors, public rooms, and entrances
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, example: bldg-norbert }
+      responses:
+        '200':
+          description: Published building details
+        '404':
+          description: Building not found or unpublished
+
+  /buildings/{id}/floors:
+    get:
+      tags: [Public]
+      summary: Get published floors and public rooms for a published building
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Published floors list
+        '404':
+          description: Building not found or unpublished
+
+  /search:
+    get:
+      tags: [Public]
+      summary: Rate-limited search across published buildings, aliases, public rooms, and facilities
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: campus
+          in: query
+          schema: { type: string, default: cor-jesu-college }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        '200':
+          description: Matching published entities
+        '429':
+          description: Rate limit exceeded
+
+  /assets/manifest:
+    get:
+      tags: [Public]
+      summary: Runtime 3D asset manifest for published entities
+      parameters:
+        - name: campus
+          in: query
+          schema: { type: string, default: cor-jesu-college }
+      responses:
+        '200':
+          description: Versioned runtime asset manifest
+
+  /assets/{id}/file:
+    get:
+      tags: [Public]
+      summary: Controlled stream for uploaded non-executable media assets (ETag + nosniff)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Binary asset stream
+        '404':
+          description: Asset not found or unpublished
+
+  /routes:
+    post:
+      tags: [Routing]
+      summary: Calculate validated graph route (A* over local campus meters; never falls back to straight lines)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RouteRequest'
+      responses:
+        '200':
+          description: Validated shortest route
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RouteSuccess' }
+        '403':
+          description: Unauthorized staff profile
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RouteFailure' }
+        '404':
+          description: Unknown destination
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RouteFailure' }
+        '409':
+          description: Stale graph version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RouteFailure' }
+        '422':
+          description: Unverified provisional edges only, inaccessible, disconnected, or missing origin
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RouteFailure' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Issue Laravel Sanctum bearer token (rate-limited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+                device_name: { type: string }
+      responses:
+        '200':
+          description: Sanctum bearer token and role profile
+        '401':
+          description: Invalid credentials
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Current authenticated admin profile and permissions
+      responses:
+        '200': { description: Authenticated user profile }
+        '401': { description: Unauthenticated }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      security: [{ bearerAuth: [] }]
+      summary: Revoke current Sanctum bearer token
+      responses:
+        '200': { description: Logged out }
+
+  /admin/buildings:
+    get:
+      tags: [Admin Content]
+      security: [{ bearerAuth: [] }]
+      summary: Paginated listing of all buildings including draft/in_review/archived
+      responses:
+        '200': { description: Paginated buildings }
+    post:
+      tags: [Admin Content]
+      security: [{ bearerAuth: [] }]
+      summary: Create building (Editors restricted to draft/in_review; Reviewers/SuperAdmin may publish)
+      responses:
+        '201': { description: Created building }
+        '403': { description: Insufficient role permission }
+
+  /admin/buildings/{id}:
+    get:
+      tags: [Admin Content]
+      security: [{ bearerAuth: [] }]
+      summary: Show single building including drafts and child records
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Building record }
+    patch:
+      tags: [Admin Content]
+      security: [{ bearerAuth: [] }]
+      summary: Update building metadata, status, or confidence (invalidates public cache & logs AuditLog)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Updated building }
+    delete:
+      tags: [Admin Content]
+      security: [{ bearerAuth: [] }]
+      summary: Soft-delete building (Reviewer/SuperAdmin only)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Deleted }
+
+  /admin/floors:
+    get: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: List floors, responses: { '200': { description: OK } } }
+    post: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Create floor, responses: { '201': { description: Created } } }
+  /admin/floors/{id}:
+    patch: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Update floor, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+    delete: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Delete floor, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+
+  /admin/rooms:
+    get: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: List rooms, responses: { '200': { description: OK } } }
+    post: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Create room, responses: { '201': { description: Created } } }
+  /admin/rooms/{id}:
+    patch: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Update room, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+    delete: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Delete room, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+
+  /admin/facilities:
+    get: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: List facilities, responses: { '200': { description: OK } } }
+    post: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Create facility, responses: { '201': { description: Created } } }
+  /admin/facilities/{id}:
+    patch: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Update facility, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+    delete: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Delete facility, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+
+  /admin/entrances:
+    get: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: List entrances, responses: { '200': { description: OK } } }
+    post: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Create entrance (requires confirm_route_impact=true when published), responses: { '201': { description: Created } } }
+  /admin/entrances/{id}:
+    patch: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Update entrance (requires confirm_route_impact=true if published), parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+    delete: { tags: [Admin Content], security: [{ bearerAuth: [] }], summary: Delete entrance, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+
+  /admin/path-nodes:
+    get: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: List path nodes, responses: { '200': { description: OK } } }
+    post: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: Create path node (enforces indoor building/floor binding & route-impact confirmation), responses: { '201': { description: Created } } }
+  /admin/path-nodes/{id}:
+    patch: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: Update path node, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+    delete: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: Delete unreferenced path node (returns 409 if used by edges/entrances), parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK }, '409': { description: Node in use } } }
+
+  /admin/path-edges:
+    get: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: List path edges, responses: { '200': { description: OK } } }
+    post: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: Create path edge (enforces positive distance, A* Euclidean admissibility, stairs accessibility ban, route-impact confirmation), responses: { '201': { description: Created } } }
+  /admin/path-edges/{id}:
+    patch: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: Update path edge, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+    delete: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: Delete path edge, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+
+  /admin/graph-versions:
+    get: { tags: [Admin Navigation Graph], security: [{ bearerAuth: [] }], summary: List published graph version history, responses: { '200': { description: OK } } }
+
+  /admin/assets:
+    get: { tags: [Admin Assets & Audit], security: [{ bearerAuth: [] }], summary: List media assets, responses: { '200': { description: OK } } }
+    post:
+      tags: [Admin Assets & Audit]
+      security: [{ bearerAuth: [] }]
+      summary: Upload validated asset file (magic-byte checked, SHA-256 checksummed, non-executable storage; remote URLs prohibited)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                entity_id: { type: string }
+                version: { type: string }
+                confidence: { $ref: '#/components/schemas/ConfidenceLevel' }
+                status: { $ref: '#/components/schemas/PublicationStatus' }
+      responses:
+        '201': { description: Uploaded asset metadata and controlled URL }
+        '422': { description: Rejected file type, signature, size, or prohibited remote URL }
+  /admin/assets/{id}:
+    patch: { tags: [Admin Assets & Audit], security: [{ bearerAuth: [] }], summary: Update asset review metadata/status, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+    delete: { tags: [Admin Assets & Audit], security: [{ bearerAuth: [] }], summary: Delete asset and backing file, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } }
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin Assets & Audit]
+      security: [{ bearerAuth: [] }]
+      summary: Read-only paginated immutable audit trail
+      responses:
+        '200': { description: Paginated audit log entries }

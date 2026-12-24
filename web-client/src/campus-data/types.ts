@@ -200,6 +200,7 @@ export interface RouteRequest {
   destinationEntityId: string | null;
   profile: RouteProfileId;
   originFloorId?: string | null;
+  allowProvisionalPreview?: boolean;
 }
 
 export interface RouteStep {
@@ -219,7 +220,13 @@ export interface RouteSuccess {
   polylineLocalM: Array<LocalPoint3D & { buildingId: string | null; floorId: string | null }>;
   totalDistanceM: number;
   instructions: RouteStep[];
-  floorTransitions: Array<{ fromFloorId: string; toFloorId: string; connectorType: string }>;
+  floorTransitions: Array<{
+    fromFloorId: string;
+    toFloorId: string;
+    fromFloorLabel?: string;
+    toFloorLabel?: string;
+    connectorType: string;
+  }>;
   warnings: string[];
   confidenceSummary: {
     lowestConfidence: ConfidenceLevel;
