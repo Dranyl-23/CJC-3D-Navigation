@@ -23,8 +23,12 @@ class BuildingResource extends JsonResource
             'description' => $this->description ?? '',
             'modelAssetId' => $this->model_asset_id ?? '',
             'blockoutSpec' => $this->blockout_spec_json,
-            'floors' => FloorResource::collection($this->whenLoaded('floors')),
-            'entrances' => EntranceResource::collection($this->whenLoaded('entrances')),
+            'floors' => $this->relationLoaded('floors')
+                ? FloorResource::collection($this->floors)->resolve($request)
+                : [],
+            'entrances' => $this->relationLoaded('entrances')
+                ? EntranceResource::collection($this->entrances)->resolve($request)
+                : [],
             'confidence' => $this->confidence,
             'status' => $this->status,
             'sourceReferences' => $this->source_references_json ?? [],

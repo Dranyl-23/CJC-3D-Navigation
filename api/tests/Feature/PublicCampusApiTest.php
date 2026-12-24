@@ -34,6 +34,13 @@ class PublicCampusApiTest extends TestCase
         $this->assertContains('bldg-norbert', $buildingIds);
         $this->assertContains('bldg-computer-lab', $buildingIds);
         $this->assertNotContains('bldg-draft-unverified', $buildingIds);
+
+        // Verify nested floors & entrances serialize as plain JSON lists (not { data: [...] } wrappers)
+        $firstBuilding = $response->json('buildings.0');
+        $this->assertIsArray($firstBuilding['floors']);
+        $this->assertTrue(array_is_list($firstBuilding['floors']));
+        $this->assertIsArray($firstBuilding['entrances']);
+        $this->assertTrue(array_is_list($firstBuilding['entrances']));
     }
 
     public function test_draft_building_returns_404_on_public_show_endpoint(): void

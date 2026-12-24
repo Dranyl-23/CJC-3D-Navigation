@@ -19,7 +19,9 @@ class FloorResource extends JsonResource
             'name' => $this->name,
             'elevationM' => (float) $this->elevation_m,
             'floorplanAssetId' => $this->floorplan_asset_id,
-            'rooms' => RoomResource::collection($this->whenLoaded('rooms')),
+            'rooms' => $this->relationLoaded('rooms')
+                ? RoomResource::collection($this->rooms)->resolve($request)
+                : [],
             'confidence' => $this->confidence,
             'status' => $this->status,
         ];

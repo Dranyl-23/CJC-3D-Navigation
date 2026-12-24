@@ -1,4 +1,4 @@
-import { Box, ListFilter, MapPin } from 'lucide-react';
+import { Box, ListFilter, MapPin, ShieldCheck } from 'lucide-react';
 import { SearchBar } from '../search/SearchBar';
 import { useCampusStore } from '../state/useCampusStore';
 import { ConfidenceBadge } from './ConfidenceBadge';
@@ -45,8 +45,18 @@ export function TopBar() {
         <SearchBar />
       </div>
 
-      {/* 3D / Accessible 2D Text View Switcher */}
+      {/* 3D / Accessible 2D Text View Switcher & Subtle Admin Portal Entry */}
       <div className="pointer-events-auto order-2 flex items-center gap-2 sm:order-3">
+        <a
+          href="#/admin"
+          aria-label="Open Campus Admin CMS"
+          title="Campus Content Management & Governance Portal"
+          className="flex h-11 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/95 px-3 text-xs font-semibold text-slate-700 shadow-sm transition-colors hover:border-cjc-red/50 hover:text-cjc-red"
+        >
+          <ShieldCheck className="h-4 w-4 text-slate-500" aria-hidden="true" />
+          <span className="hidden md:inline">Admin</span>
+        </a>
+
         <button
           type="button"
           onClick={() => setForceTextFallback(!forceTextFallback)}

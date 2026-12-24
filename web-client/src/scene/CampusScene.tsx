@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { Component, type ReactNode, useMemo } from 'react';
+import { Component, type ReactNode, useEffect, useMemo, useRef } from 'react';
 import { CameraRig } from '../camera/CameraRig';
 import { useCampusStore } from '../state/useCampusStore';
 import { BuildingAssetNode } from './BuildingAssetNode';
@@ -75,6 +75,18 @@ export function CampusScene({ compassNeedleRef, perfHudRef }: CampusSceneProps) 
   const setWebglAvailable = useCampusStore((s) => s.setWebglAvailable);
   const setAssetLoadError = useCampusStore((s) => s.setAssetLoadError);
 
+  const mountedRef = useRef(true);
+  const canvasCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      canvasCleanupRef.current?.();
+      canvasCleanupRef.current = null;
+    };
+  }, []);
+
   const manifestByEntityId = useMemo(() => {
     const map = new Map<string, NonNullable<typeof manifest>['assets'][number]>();
     for (const entry of manifest?.assets ?? []) {
@@ -101,6 +113,7 @@ export function CampusScene({ compassNeedleRef, perfHudRef }: CampusSceneProps) 
           onCreated={({ gl }) => {
             const canvas = gl.domElement;
             const handleContextLost = (e: Event) => {
+              if (!mountedRef.current) return;
               e.preventDefault();
               setWebglAvailable(false);
               setAssetLoadError(
@@ -108,6 +121,9 @@ export function CampusScene({ compassNeedleRef, perfHudRef }: CampusSceneProps) 
               );
             };
             canvas.addEventListener('webglcontextlost', handleContextLost, false);
+            canvasCleanupRef.current = () => {
+              canvas.removeEventListener('webglcontextlost', handleContextLost, false);
+            };
           }}
           onPointerMissed={() => {
             if (selectedBuildingId) {

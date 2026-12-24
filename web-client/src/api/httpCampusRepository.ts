@@ -80,10 +80,21 @@ export class HttpCampusRepository implements CampusRepository {
       this.lastGraphVersion = payload.graphVersion;
     }
 
+    const normalizedBuildings = (Array.isArray(payload.buildings) ? payload.buildings : []).map(
+      (b) => ({
+        ...b,
+        aliases: Array.isArray(b.aliases) ? b.aliases : [],
+        floors: Array.isArray(b.floors)
+          ? b.floors.map((f) => ({ ...f, rooms: Array.isArray(f.rooms) ? f.rooms : [] }))
+          : [],
+        entrances: Array.isArray(b.entrances) ? b.entrances : [],
+      }),
+    );
+
     return {
       campus: payload.campus,
-      buildings: payload.buildings,
-      facilities: payload.facilities,
+      buildings: normalizedBuildings,
+      facilities: Array.isArray(payload.facilities) ? payload.facilities : [],
       manifest: payload.manifest,
     };
   }
